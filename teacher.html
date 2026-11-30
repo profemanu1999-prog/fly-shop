@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fly &amp; Shop · Teacher panel</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #1f2933; --muted: #667085;
+    --brand: #2563eb; --ok: #15803d; --ok-bg: #e9f7ee;
+    --edge: #e4e7ec; --radius: 16px; --shadow: 0 6px 20px rgba(16, 24, 40, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 640px; padding: 20px 16px 40px; }
+  .card { background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+  .center { text-align: center; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--edge); padding: 4px 12px; border-radius: 999px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; }
+  h2 { font-size: 19px; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 6px 0; line-height: 1.5; }
+  .btn { appearance: none; border: 1px solid transparent; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; padding: 14px 18px; min-height: 48px; width: 100%; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.07); }
+  .btn-review { background: #fff; border: 1px solid var(--edge); color: var(--ink); }
+  .btn-review:hover { border-color: var(--brand); }
+  .btn:focus-visible, .t-input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .bigcode { font-size: 44px; font-weight: 800; letter-spacing: 5px; margin: 14px 0 4px; color: var(--brand); }
+  .score-row { display: grid; grid-template-columns: 1fr 110px 110px; gap: 10px; margin-bottom: 10px; }
+  .t-input { border: 1px solid var(--edge); border-radius: 10px; padding: 10px 12px; font: inherit; min-height: 46px; width: 100%; }
+  .t-input.short { text-align: center; }
+  .rowlbl { color: var(--muted); font-size: 12px; margin-bottom: 4px; display: block; }
+  .congrats { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 12px; font-weight: 700; padding: 14px 16px; margin: 14px 0; font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid var(--edge); text-align: left; font-size: 14px; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  td.n, th.n { text-align: center; }
+  tr.total td { font-weight: 800; font-size: 16px; }
+  .back { margin: 16px 0 0; text-align: center; }
+  .back a { color: var(--muted); font-size: 14px; text-decoration: none; }
+  .back a:hover { color: var(--brand); }
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="card">
+    <div class="chips"><span class="chip">Fly &amp; Shop</span><span class="chip">A1–A2</span><span class="chip">🏁 Competition</span></div>
+    <h1>🧑‍🏫 Fly &amp; Shop — Teacher Panel</h1>
+    <p class="sub center">Panel del profesor</p>
+
+    <h2>1 · Start control · Control de inicio</h2>
+    <p class="sub">Students open <b>fly-shop/competition.html</b>, register their team and wait in the
+      waiting room. When you are ready, activate the code and write it on the board —
+      students can only start after they type it.</p>
+    <button class="btn btn-primary" id="btn-activate">▶ Activate the start code</button>
+    <div id="code-box" class="center" hidden>
+      <div class="bigcode" id="bigcode"></div>
+      <p class="sub">Write it on the board. One code per day — it still works if a
+        student's clock is off by one day. / Escríbelo en el pizarrón: cambia cada día.</p>
+    </div>
+
+    <h2>2 · Final scores · Puntuación final</h2>
+    <p class="sub">When all the groups finish, copy each team's <b>total time</b> and their
+      <b>perfect games</b> from their final screen.</p>
+    <p class="sub"><b>Time points:</b> the fastest team gets the most points, the slowest gets 1
+      (equal times share points). <b>Bonus:</b> 4 points for every perfect game.</p>
+    <div id="score-rows"></div>
+    <button class="btn btn-review" id="btn-addrow">＋ Add team</button>
+    <button class="btn btn-primary" id="btn-calc" style="margin-top:8px">🏁 Calculate the final scores</button>
+    <div id="results" hidden>
+      <div id="winner" class="congrats"></div>
+      <table>
+        <thead><tr>
+          <th>Team</th><th class="n">Time</th><th class="n">Time pts</th>
+          <th class="n">Perfect games</th><th class="n">Bonus</th><th class="n">TOTAL</th>
+        </tr></thead>
+        <tbody id="score-table"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="back"><a href="index.html">← Fly &amp; Shop mini-games</a> · <a href="competition.html">🏁 Student competition page</a></p>
+</main>
+
+<script>
+"use strict";
+
+/* ---- 1. the start code (matches what competition.html accepts) ---- */
+function dateCode(d) {
+  return "FLY" + String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0");
+}
+document.getElementById("btn-activate").addEventListener("click", () => {
+  document.getElementById("bigcode").textContent = dateCode(new Date());
+  document.getElementById("code-box").hidden = false;
+});
+
+/* ---- 2. final scores ---- */
+const rows = document.getElementById("score-rows");
+let rowN = 0;
+
+function addRow() {
+  if (rowN >= 10) return;
+  rowN++;
+  const div = document.createElement("div");
+  div.className = "score-row";
+  div.innerHTML =
+    '<div><label class="rowlbl">Team ' + rowN + '</label>' +
+    '<input type="text" class="t-input r-name" placeholder="Team name" autocomplete="off" /></div>' +
+    '<div><label class="rowlbl">Time</label>' +
+    '<input type="text" class="t-input short r-time" placeholder="mm:ss" autocomplete="off" /></div>' +
+    '<div><label class="rowlbl">Perfect games</label>' +
+    '<input type="number" class="t-input short r-clean" min="0" max="8" value="0" /></div>';
+  rows.appendChild(div);
+}
+document.getElementById("btn-addrow").addEventListener("click", addRow);
+for (let i = 0; i < 6; i++) addRow();
+
+function parseTime(str) {
+  const s = String(str || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d+):([0-5]?\d)$/);
+  if (m) return (+m[1]) * 60 + (+m[2]);
+  m = s.match(/^(\d+)$/);
+  if (m) return +m[1]; // plain seconds
+  return null;
+}
+
+document.getElementById("btn-calc").addEventListener("click", () => {
+  const teams = [];
+  rows.querySelectorAll(".score-row").forEach((r) => {
+    const name = r.querySelector(".r-name").value.trim();
+    const t = parseTime(r.querySelector(".r-time").value);
+    const clean = Math.min(8, Math.max(0, +r.querySelector(".r-clean").value || 0));
+    if (name && t !== null) teams.push({ name: name, t: t, clean: clean });
+  });
+  const box = document.getElementById("results");
+  if (teams.length < 1) {
+    box.hidden = false;
+    document.getElementById("winner").textContent = "Enter at least one team with a time. ✏️";
+    document.getElementById("score-table").innerHTML = "";
+    return;
+  }
+
+  // time points: fastest = N … slowest = 1 (equal times share points)
+  const N = teams.length;
+  const sorted = teams.slice().sort((a, b) => a.t - b.t);
+  sorted.forEach((tm, i) => {
+    if (i > 0 && tm.t === sorted[i - 1].t) tm.timePts = sorted[i - 1].timePts;
+    else tm.timePts = N - i;
+  });
+  teams.forEach((tm) => { tm.bonus = tm.clean * 4; tm.total = tm.timePts + tm.bonus; });
+  const standings = teams.slice().sort((a, b) => b.total - a.total || a.t - b.t);
+
+  const medals = ["🥇", "🥈", "🥉"];
+  document.getElementById("winner").textContent =
+    "🏆 " + standings[0].name + " wins with " + standings[0].total + " points!";
+
+  const fmtT = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  document.getElementById("score-table").innerHTML = standings.map((tm, i) =>
+    "<tr" + (i === 0 ? ' class="total"' : "") + "><td>" +
+    (i < 3 ? medals[i] + " " : "") + tm.name + "</td>" +
+    '<td class="n">' + fmtT(tm.t) + "</td>" +
+    '<td class="n">' + tm.timePts + "</td>" +
+    '<td class="n">' + tm.clean + " / 8</td>" +
+    '<td class="n">+' + tm.bonus + "</td>" +
+    '<td class="n"><b>' + tm.total + "</b></td></tr>").join("");
+  box.hidden = false;
+});
+</script>
+</body>
+</html>

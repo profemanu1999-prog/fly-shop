@@ -36,6 +36,24 @@ picks are marked ✗, stay eliminated, and come back in a retry round until
 answered correctly. The listening games use the browser's built-in
 text-to-speech; without speech voices the audio is shown as text instead.
 
+## Competition mode 🏁
+
+**Students:** `competition.html` — teams register their name and members,
+wait in a **waiting room**, and can only start when the teacher activates
+the start code. A live timer runs across all eight games (it survives a
+page refresh). Each team's final screen shows the total time and the
+number of perfect games to report to the teacher.
+
+**Teacher:** `teacher.html` —
+
+1. **Start control** — click "Activate the start code" and write the code
+   on the board (it changes every day; students' devices accept it with a
+   ±1 day tolerance).
+2. **Final scores** — when all groups finish, enter each team's total time
+   (mm:ss) and perfect games (0–8). The panel ranks the teams: time
+   points from N (fastest) down to 1 (slowest), ties share points, plus
+   **4 points per perfect game**, and announces the winner.
+
 ## Edit the content
 
 Open `index.html` and find the two marked blocks near the top of the script:
