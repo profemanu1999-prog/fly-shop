@@ -108,6 +108,18 @@
   .misses b { font-size: 16px; }
   .misses span { color: var(--muted); display: block; font-size: 14px; }
 
+  /* review mode (the answers stay on completed games) */
+  .review-list { text-align: left; margin-top: 6px; }
+  .review-item { border: 1px solid var(--edge); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
+  .review-item p { margin: 0 0 6px; }
+  .review-item p:last-child { margin-bottom: 0; }
+  .review-q { font-weight: 600; font-size: 16px; }
+  .review-a { color: var(--ok); font-weight: 700; }
+  .review-note { color: var(--muted); font-size: 13px; font-style: italic; }
+  .review-note .btn-speak { padding: 4px 10px; min-height: 34px; font-size: 12px; }
+  .btn-review { background: #fff; border: 1px solid var(--edge); color: var(--ink); }
+  .btn-review:hover { border-color: var(--brand); }
+
   footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
 
   @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -159,6 +171,7 @@
       <ul class="misses" id="end-misses"></ul>
     </div>
     <button class="btn btn-primary" id="btn-replay">↻ Play again</button>
+    <button class="btn btn-review" id="btn-review" style="margin-top:10px">📖 Review the answers</button>
     <p class="back"><a href="#" id="link-back-end">← All games</a></p>
   </section>
 
@@ -418,7 +431,12 @@ function renderHub() {
     '<span class="tick">' + (doneSet.has(i) ? "✓" : "") + '</span>' +
     "</button>").join("");
   $("games").querySelectorAll(".game-card").forEach((b) =>
-    b.addEventListener("click", () => startGame(+b.dataset.i)));
+    b.addEventListener("click", () => {
+      const i = +b.dataset.i;
+      // completed games keep their answers — open them in review mode
+      if (doneSet.has(i)) reviewGame(i);
+      else startGame(i);
+    }));
   $("hub-progress").textContent = "Completed: " + doneSet.size + " of " + GAMES.length;
   $("hub-congrats").hidden = doneSet.size < GAMES.length;
 }
@@ -521,6 +539,76 @@ function startRetryPass() {
   fb("");
   locked = false;
   renderQuiz();
+}
+
+/* ---- review mode: the answers stay on completed games ---- */
+let reviewIdx = null;
+
+function reviewGame(i) {
+  reviewIdx = i;
+  const g = GAMES[i];
+  document.title = "Review · " + g.name + " · English mini-games";
+  $("game-title").textContent = "📖 Review · " + g.name;
+  $("game-obj").textContent = "📌 " + g.objective;
+  let intro = $("game-story");
+  if (!intro) {
+    intro = document.createElement("p");
+    intro.className = "sub";
+    intro.id = "game-story";
+    $("game-obj").after(intro);
+  }
+  intro.textContent = "This game is complete ✓ — here are all the answers.";
+  $("game-done").hidden = true;
+  $("puzzle").hidden = false;
+  fb("");
+  locked = true;
+  renderReview();
+  show("game");
+}
+
+function renderReview() {
+  const g = GAMES[reviewIdx];
+  let rows = "";
+  if (g.type === "quiz") {
+    for (const q of g.items) {
+      rows += '<div class="review-item">' +
+        '<p class="review-q">' + q.prompt + "</p>" +
+        (q.speak
+          ? '<p class="review-note">📻 “' + q.speak + '” <button type="button" class="btn-speak" data-say="' + q.speak.replace(/"/g, "&quot;") + '">🔊</button></p>'
+          : "") +
+        '<p class="review-a">✓ ' + q.answer + "</p>" +
+        (q.explain ? '<p class="review-note">' + q.explain + "</p>" : "") +
+        "</div>";
+    }
+  } else if (g.type === "match") {
+    for (const p of g.pairs) {
+      rows += '<div class="review-item"><p class="review-a">✓ ' + p.emoji + " — " + p.text + "</p></div>";
+    }
+  } else if (g.type === "sort") {
+    const labels = g.sortLabels || ["🎒 Take it", "🏠 Leave it"];
+    const list = (arr) => arr.map((it) => it.emoji + " " + it.text).join(" · ");
+    rows += '<div class="review-item"><p class="review-q">' + labels[0] + "</p>" +
+      '<p class="review-a">✓ ' + list(g.items.filter((it) => it.take)) + "</p></div>";
+    rows += '<div class="review-item"><p class="review-q">' + labels[1] + "</p>" +
+      '<p class="review-a">✓ ' + list(g.items.filter((it) => !it.take)) + "</p></div>";
+  } else if (g.type === "spell") {
+    for (const it of g.items) {
+      rows += '<div class="review-item"><p class="review-a">✓ ' + it.name + " — " +
+        it.name.toUpperCase().split("").join("-") + "</p></div>";
+    }
+  } else if (g.type === "order") {
+    for (const it of g.items) {
+      rows += '<div class="review-item"><p class="review-a">✓ ' + it.target.join(" ") + ".</p></div>";
+    }
+  }
+  $("puzzle").innerHTML =
+    '<div class="review-list">' + rows + "</div>" +
+    '<button class="btn btn-primary" id="btn-review-replay" style="margin-top:6px">↻ Play again</button>' +
+    '<p class="back"><a href="#" id="link-review-back">← All games</a></p>';
+  $("btn-review-replay").addEventListener("click", () => startGame(reviewIdx));
+  $("link-review-back").addEventListener("click", (e) => { e.preventDefault(); backToHub(); });
+  $("puzzle").querySelectorAll("[data-say]").forEach((b) =>
+    b.addEventListener("click", () => speak(b.dataset.say)));
 }
 
 /* ---- game: word sort ---- */
@@ -813,6 +901,7 @@ function init() {
   $("chip-level").textContent = "Level " + CONFIG.level;
   $("chip-count").textContent = GAMES.length + " mini-games";
   $("btn-replay").addEventListener("click", () => startGame(state.gameIndex));
+  $("btn-review").addEventListener("click", () => reviewGame(state.gameIndex));
   $("btn-next").addEventListener("click", () => {
     if (state && state.pendingRetry) {
       state.pendingRetry = false;
@@ -834,7 +923,10 @@ function init() {
   // direct link: fly-shop.html#5 starts Game 5 immediately
   const m = (location.hash || "").match(/(\d+)/);
   const n = m ? +m[1] : 0;
-  if (n >= 1 && n <= GAMES.length) startGame(n - 1);
+  if (n >= 1 && n <= GAMES.length) {
+    if (doneSet.has(n - 1)) reviewGame(n - 1);
+    else startGame(n - 1);
+  }
   else show("hub");
 }
 init();

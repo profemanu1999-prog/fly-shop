@@ -26,6 +26,10 @@ browser (it survives reloading). Each end screen shows how many games are
 left; completing all eight shows a **congratulations** message. A small
 "↺ Reset progress" link clears everything (with a confirmation).
 
+**Answers stay on completed games:** tap a ✓ game on the hub (or "📖 Review
+the answers" on the end screen) to see all the correct answers marked —
+"Play again" restarts the game for a better score.
+
 A1–A2 difficulty: 3 options per question, short sentences, **slow speech**
 (rate 0.75), emoji support, no timers. Quizzes use a mastery rule — wrong
 picks are marked ✗, stay eliminated, and come back in a retry round until
